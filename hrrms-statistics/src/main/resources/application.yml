@@ -1,0 +1,36 @@
+server:
+  port: 9006
+  address: ${HRRMS_SERVICE_HOST:127.0.0.1}
+
+spring:
+  application:
+    name: hrrms-statistics
+  config:
+    import: "optional:nacos:hrrms-statistics.yml"
+
+  # Jackson配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+  # Nacos配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        ip: ${HRRMS_SERVICE_HOST:127.0.0.1}
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: localhost:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yml
+
+# 日志配置
+logging:
+  level:
+    com.hrrms.statistics: info
+    org.springframework.cloud.openfeign: info

@@ -1,0 +1,105 @@
+server:
+  port: 8081
+
+hrrms:
+  auth:
+    secret: ${AUTH_SECRET}
+
+spring:
+  application:
+    name: hrrms-gateway
+  config:
+    import: "optional:nacos:hrrms-gateway.yml"
+  
+  # Nacos配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: localhost:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yml
+    
+    # Gateway路由配置
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+          lower-case-service-id: true
+          #路由列表
+      routes:
+        # 用户服务路由
+        - id: hrrms-user
+          uri: lb://hrrms-user
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - StripPrefix=1
+
+        # 用户认证路由
+        - id: hrrms-auth-api
+          uri: lb://hrrms-user
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - StripPrefix=1
+        
+        # 职位服务路由
+        - id: hrrms-job
+          uri: lb://hrrms-job
+          predicates:
+            - Path=/api/jobs/**
+          filters:
+            - StripPrefix=1
+        
+        # 简历服务路由
+        - id: hrrms-resume
+          uri: lb://hrrms-resume
+          predicates:
+            - Path=/api/resumes/**
+          filters:
+            - StripPrefix=1
+        
+        # 面试服务路由
+        - id: hrrms-interview
+          uri: lb://hrrms-interview
+          predicates:
+            - Path=/api/interviews/**
+          filters:
+            - StripPrefix=1
+        
+        # 录用服务路由
+        - id: hrrms-hire
+          uri: lb://hrrms-hire
+          predicates:
+            - Path=/api/offers/**
+          filters:
+            - StripPrefix=1
+        
+        # 统计服务路由
+        - id: hrrms-statistics
+          uri: lb://hrrms-statistics
+          predicates:
+            - Path=/api/statistics/**
+          filters:
+            - StripPrefix=1
+
+        # 申请服务路由
+        - id: hrrms-application
+          uri: lb://hrrms-application
+          predicates:
+            - Path=/api/applications/**
+          filters:
+            - StripPrefix=1
+
+
+
+# 日志配置
+logging:
+  level:
+    org.springframework.cloud.gateway: info
+    com.hrrms.gateway: info

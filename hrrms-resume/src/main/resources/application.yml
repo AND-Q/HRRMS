@@ -1,0 +1,121 @@
+server:
+  port: 9003
+  address: ${HRRMS_SERVICE_HOST:127.0.0.1}
+
+
+spring:
+  application:
+    name: hrrms-resume
+
+  # 数据库配置
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/hrrms?characterEncoding=utf8&autoReconnect=true&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: ${DB_PASSWORD}
+
+  # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+  # Jackson配置
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    serialization:
+      write-dates-as-timestamps: false
+
+  # Spring AI配置（使用OpenAI兼容接口）
+  ai:
+    openai:
+      api-key: ${MY_API_KEY}
+      base-url: ${MY_BASE_URL}
+      chat:
+        options:
+          model: ${MY_MODEL}
+          temperature: 1.0
+          max-tokens: 3000
+
+  # Nacos配置
+  cloud:
+    nacos:
+      discovery:
+        server-addr: localhost:8848
+        ip: ${HRRMS_SERVICE_HOST:127.0.0.1}
+        namespace: public
+        group: DEFAULT_GROUP
+      config:
+        server-addr: localhost:8848
+        namespace: public
+        group: DEFAULT_GROUP
+        file-extension: yml
+        import-check:
+          enabled: false
+
+# Feign配置
+feign:
+  hystrix:
+    enabled: true
+  client:
+    config:
+      default:
+        connectTimeout: 5000
+        readTimeout: 10000
+        loggerLevel: basic
+
+# MyBatis-Plus配置
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    cache-enabled: false
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    db-config:
+      id-type: auto
+  mapper-locations: classpath*:mapper/*.xml
+
+# 文件上传与存储配置
+file:
+  storage:
+    # r2 或 local；未设置 FILE_STORAGE_TYPE 时默认使用 r2
+    type: ${FILE_STORAGE_TYPE:r2}
+  upload:
+    # 仅 FILE_STORAGE_TYPE=local 时作为本地简历保存目录
+    path: ${HRRMS_UPLOAD_PATH:uploads/resumes/}
+    max-size: 10485760  # 10MB
+    allowed-types:
+      - application/pdf
+      - application/x-pdf
+      - text/pdf
+      - application/msword
+      - application/vnd.openxmlformats-officedocument.wordprocessingml.document
+    allowed-extensions:
+      - .pdf
+      - .doc
+      - .docx
+  r2:
+    account-id: ${R2_ACCOUNT_ID:}
+    access-key-id: ${R2_ACCESS_KEY_ID:}
+    secret-access-key: ${R2_SECRET_ACCESS_KEY:}
+    bucket: hrrms
+    prefix: resumes/
+
+# 日志配置
+logging:
+  level:
+    com.hrrms.resume: info
+    com.hrrms.resume.mapper: info
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"
+
+# 管理端点配置
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: never
