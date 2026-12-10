@@ -165,6 +165,11 @@ CREATE TABLE `resume` (
   `file_type` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '文件类型',
   `is_parsed` tinyint DEFAULT '0' COMMENT '是否已解析',
   `parse_status` tinyint DEFAULT '0' COMMENT '解析状态：0-未解析，1-解析中，2-解析成功，3-解析失败',
+  `file_sha256` varchar(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '文件 SHA-256 哈希，用于去重与解析复用',
+  `structured_json` json DEFAULT NULL COMMENT '强类型结构化解析结果 JSON',
+  `highest_degree` varchar(32) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci DEFAULT NULL COMMENT '最高学历（如 BACHELOR/MASTER/PHD/ASSOCIATE/OTHER）',
+  `years_of_experience` decimal(4,1) DEFAULT NULL COMMENT '估算工作年限',
+  `normalized_skills` json DEFAULT NULL COMMENT '归一化去重后的技能标签 JSON 数组',
   `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`id`) USING BTREE,
@@ -173,6 +178,7 @@ CREATE TABLE `resume` (
   KEY `idx_parse_status` (`parse_status`) USING BTREE,
   KEY `idx_candidate_id` (`candidate_id`) USING BTREE,
   KEY `idx_job_id` (`job_id`) USING BTREE,
+  KEY `idx_resume_file_sha256` (`file_sha256`) USING BTREE,
   UNIQUE KEY `uk_resume_candidate_job` (`candidate_id`,`job_id`) USING BTREE,
   UNIQUE KEY `uk_resume_id_candidate_job` (`id`,`candidate_id`,`job_id`) USING BTREE,
   CONSTRAINT `chk_resume_is_parsed` CHECK (`is_parsed` IN (0,1)),
@@ -187,7 +193,7 @@ CREATE TABLE `resume` (
 
 LOCK TABLES `resume` WRITE;
 /*!40000 ALTER TABLE `resume` DISABLE KEYS */;
-INSERT INTO `resume` VALUES (1,5,1,'张三','13800000000','示例理工大学 计算机科学与技术 本科 计算机科学与技术学院 2022年09月 - 2026年06月 示例市 智育成绩专业前5% 主修课程：程序设计基础、计算机组成原理、数据结构、机器学习、深度学习、计算机视觉、云计算','示例智能科技有限公司 实习生 ai研发 2024年06月 - 2024年08月 示例市 参与日均百万级咨询量的电商客服系统升级，解决传统规则引擎泛化能力差的问题。负责多任务语义理解模块开发（意图分类/实体抽取/情感分析），要求响应速度<200ms且准确率>90%基于PyTorch重构BERT-BiLSTM-CRF混合模型，设计动态Attention Mask机制提升长文本处理能力。','Word，Excel，PowerPoint，Visio，Axure，交互设计，python，java','r2://hrrms/resumes/2026/06/85cab43e3e734332baf5a32decd2f8e7.pdf','candidate_resume.pdf',798801,'application/pdf',1,2,'2025-07-03 15:55:26','2025-07-04 10:08:21'),(2,6,2,'李四','13800000000','2022.09-至今    示例理工大学    计算机科学与技术专业（本科）','2024.07-2024.08         示例数据科技有限公司','熟练掌握 C/C++、Java、Python 等主流编程语言，具备良好的编码规范意识和重构能力；熟悉前后端技术栈（Vue.js、Spring Boot、Node.js），能独立完成完整的 Web应用从需求到部署的全生命周期；自学能力强，热衷新技术研究，如深度学习框架（PyTorch、TensorFlow）及微服务架构，不断提升专业深度和广度。','r2://hrrms/resumes/2026/06/d44b751bdd674198990d8f36a2f4e23f.pdf','resume2.pdf',360732,'application/pdf',1,2,'2025-07-03 15:57:39','2025-07-04 10:08:25'),(3,7,3,'王五','13800000000','示例理工大学 计算机科学与技术 2022.9-至今','','深度学习，机器学习，计算机视觉，java，python，c++，数据结构，计算机组成原理，计算机网络，操作系统，离散数学，计算机硬件基础。熟练使用计算机专业的各类主流语言，如：c，c++，java，python，css。熟练使用各种开发框架，如：springboot，ssm。熟练使用各种大数据框架，如：hadoop、hive、Flink 等。熟练使用各种深度学习，机器学习框架模型，如：Resnet、Transformer、VGG、SVM 等。','r2://hrrms/resumes/2026/06/4c74c252653544e8b5e524712aacc683.pdf','resume3.pdf',467983,'application/pdf',1,2,'2025-07-03 16:00:07','2025-07-04 10:08:27'),(4,9,4,'孙七','13800000000','2013.09-2017.06 示例师范大学 国际经济与贸易 硕士\n2009.09-2013.06 示例科技大学 对外汉语 学士','2015.03-2017.06 示例师范大学经济管理学院学生会 副部长\n2013.02-2014.06 示例外语培训学校 英语口语教师\n2011.06-2012.12 示例科技大学组织部 宣传干事\n2009.09-2011.02 示例科技大学网络宣传部 部长','全国计算机等级二级证书\n英语四级证书\n普通话水平测试二级甲等\nAdobe 认证设计师资格证书\n机动车驾驶证\n全国信息技术应用培训教育工程职业技能证书（AutoCAD 建筑设计）','r2://hrrms/resumes/2026/06/51ff5b8062c849c88e72e05a62a8d2f9.pdf','resume5.pdf',280285,'application/pdf',1,2,'2025-07-03 16:02:46','2025-07-04 10:08:28'),(42,19,11,'陈小红','13800000000','2009.09~2013.07 示例社会大学 计算机科学与技术 本科','2016.07~2018.08 示例信息科技有限公司 Java 工程师\n2015.07~2016.06 示例网络技术有限公司 Java 工程师\n2013.07~2015.06 示例软件开发有限公司 Java 工程师','5 年 JAVA 开发经验，负责过小微平台的后台交互设计开发，有丰富的项目开发设计经验。熟悉主流开发框架 SpringMVC、Struts2、Hibernate、MyBatis。熟悉 MyEclipse、Intellij IDEA、Postman、TeamViewer、SVN\\Maven 版本管理及构建工具等，了解 Git 使用。了解微信开发文档，有较强的逻辑思维、业务理解充分和设计能力、代码规范习惯。了解 Linux 系统及常用命令，了解 Redis 缓存和 SpringBoot 并在持续学习中。',NULL,NULL,NULL,NULL,1,2,'2025-07-08 09:16:35','2025-07-08 09:22:23');
+INSERT INTO `resume` (`id`,`candidate_id`,`job_id`,`candidate_name`,`phone`,`education_background`,`work_experience`,`skills`,`file_path`,`original_filename`,`file_size`,`file_type`,`is_parsed`,`parse_status`,`create_time`,`update_time`) VALUES (1,5,1,'张三','13800000000','示例理工大学 计算机科学与技术 本科 计算机科学与技术学院 2022年09月 - 2026年06月 示例市 智育成绩专业前5% 主修课程：程序设计基础、计算机组成原理、数据结构、机器学习、深度学习、计算机视觉、云计算','示例智能科技有限公司 实习生 ai研发 2024年06月 - 2024年08月 示例市 参与日均百万级咨询量的电商客服系统升级，解决传统规则引擎泛化能力差的问题。负责多任务语义理解模块开发（意图分类/实体抽取/情感分析），要求响应速度<200ms且准确率>90%基于PyTorch重构BERT-BiLSTM-CRF混合模型，设计动态Attention Mask机制提升长文本处理能力。','Word，Excel，PowerPoint，Visio，Axure，交互设计，python，java','r2://hrrms/resumes/2026/06/85cab43e3e734332baf5a32decd2f8e7.pdf','candidate_resume.pdf',798801,'application/pdf',1,2,'2025-07-03 15:55:26','2025-07-04 10:08:21'),(2,6,2,'李四','13800000000','2022.09-至今    示例理工大学    计算机科学与技术专业（本科）','2024.07-2024.08         示例数据科技有限公司','熟练掌握 C/C++、Java、Python 等主流编程语言，具备良好的编码规范意识和重构能力；熟悉前后端技术栈（Vue.js、Spring Boot、Node.js），能独立完成完整的 Web应用从需求到部署的全生命周期；自学能力强，热衷新技术研究，如深度学习框架（PyTorch、TensorFlow）及微服务架构，不断提升专业深度和广度。','r2://hrrms/resumes/2026/06/d44b751bdd674198990d8f36a2f4e23f.pdf','resume2.pdf',360732,'application/pdf',1,2,'2025-07-03 15:57:39','2025-07-04 10:08:25'),(3,7,3,'王五','13800000000','示例理工大学 计算机科学与技术 2022.9-至今','','深度学习，机器学习，计算机视觉，java，python，c++，数据结构，计算机组成原理，计算机网络，操作系统，离散数学，计算机硬件基础。熟练使用计算机专业的各类主流语言，如：c，c++，java，python，css。熟练使用各种开发框架，如：springboot，ssm。熟练使用各种大数据框架，如：hadoop、hive、Flink 等。熟练使用各种深度学习，机器学习框架模型，如：Resnet、Transformer、VGG、SVM 等。','r2://hrrms/resumes/2026/06/4c74c252653544e8b5e524712aacc683.pdf','resume3.pdf',467983,'application/pdf',1,2,'2025-07-03 16:00:07','2025-07-04 10:08:27'),(4,9,4,'孙七','13800000000','2013.09-2017.06 示例师范大学 国际经济与贸易 硕士\n2009.09-2013.06 示例科技大学 对外汉语 学士','2015.03-2017.06 示例师范大学经济管理学院学生会 副部长\n2013.02-2014.06 示例外语培训学校 英语口语教师\n2011.06-2012.12 示例科技大学组织部 宣传干事\n2009.09-2011.02 示例科技大学网络宣传部 部长','全国计算机等级二级证书\n英语四级证书\n普通话水平测试二级甲等\nAdobe 认证设计师资格证书\n机动车驾驶证\n全国信息技术应用培训教育工程职业技能证书（AutoCAD 建筑设计）','r2://hrrms/resumes/2026/06/51ff5b8062c849c88e72e05a62a8d2f9.pdf','resume5.pdf',280285,'application/pdf',1,2,'2025-07-03 16:02:46','2025-07-04 10:08:28'),(42,19,11,'陈小红','13800000000','2009.09~2013.07 示例社会大学 计算机科学与技术 本科','2016.07~2018.08 示例信息科技有限公司 Java 工程师\n2015.07~2016.06 示例网络技术有限公司 Java 工程师\n2013.07~2015.06 示例软件开发有限公司 Java 工程师','5 年 JAVA 开发经验，负责过小微平台的后台交互设计开发，有丰富的项目开发设计经验。熟悉主流开发框架 SpringMVC、Struts2、Hibernate、MyBatis。熟悉 MyEclipse、Intellij IDEA、Postman、TeamViewer、SVN\\Maven 版本管理及构建工具等，了解 Git 使用。了解微信开发文档，有较强的逻辑思维、业务理解充分和设计能力、代码规范习惯。了解 Linux 系统及常用命令，了解 Redis 缓存和 SpringBoot 并在持续学习中。',NULL,NULL,NULL,NULL,1,2,'2025-07-08 09:16:35','2025-07-08 09:22:23');
 /*!40000 ALTER TABLE `resume` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -572,5 +578,58 @@ DELIMITER ;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+
+-- ----------------------------
+-- Table structure for resume_parse_task
+-- ----------------------------
+DROP TABLE IF EXISTS `resume_parse_task`;
+CREATE TABLE `resume_parse_task` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '任务ID',
+  `resume_id` bigint NOT NULL COMMENT '关联简历ID',
+  `file_sha256` varchar(64) DEFAULT NULL COMMENT '简历文件SHA-256',
+  `status` varchar(20) NOT NULL DEFAULT 'PENDING' COMMENT 'PENDING/PARSING/SUCCEEDED/FAILED/DEAD',
+  `attempt_count` int NOT NULL DEFAULT '0' COMMENT '已尝试次数',
+  `max_attempts` int NOT NULL DEFAULT '3' COMMENT '最大尝试次数',
+  `lease_expire_at` datetime DEFAULT NULL COMMENT '执行租约过期时间，超时自动回收',
+  `next_retry_at` datetime DEFAULT NULL COMMENT '下次允许执行/重试时间',
+  `cache_hit` tinyint(1) NOT NULL DEFAULT '0' COMMENT '是否命中SHA-256缓存复用',
+  `error_code` varchar(64) DEFAULT NULL COMMENT '错误码',
+  `error_message` varchar(1000) DEFAULT NULL COMMENT '失败详情',
+  `trace_id` varchar(64) NOT NULL COMMENT '全链路追踪ID',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `update_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_task_resume_status` (`resume_id`,`status`),
+  KEY `idx_task_poll` (`status`,`next_retry_at`),
+  KEY `idx_task_lease` (`status`,`lease_expire_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='简历异步解析任务表';
+
+-- ----------------------------
+-- Table structure for llm_call_log
+-- ----------------------------
+DROP TABLE IF EXISTS `llm_call_log`;
+CREATE TABLE `llm_call_log` (
+  `id` bigint NOT NULL AUTO_INCREMENT COMMENT '日志ID',
+  `trace_id` varchar(64) NOT NULL COMMENT '追踪ID',
+  `task_id` bigint DEFAULT NULL COMMENT '关联解析任务ID',
+  `resume_id` bigint DEFAULT NULL COMMENT '关联简历ID',
+  `scene` varchar(32) NOT NULL COMMENT '调用场景：RESUME_PARSE / SELF_REPAIR',
+  `prompt_version` varchar(32) NOT NULL COMMENT 'Prompt版本号',
+  `model` varchar(64) NOT NULL COMMENT '模型名称',
+  `input_tokens` int DEFAULT NULL COMMENT '输入Token数',
+  `output_tokens` int DEFAULT NULL COMMENT '输出Token数',
+  `total_tokens` int DEFAULT NULL COMMENT '总Token数',
+  `latency_ms` bigint NOT NULL COMMENT '单次模型调用耗时(ms)',
+  `repair_attempt` int NOT NULL DEFAULT '0' COMMENT '第几次修复（0=首次抽取，1/2=自修复）',
+  `success` tinyint(1) NOT NULL DEFAULT '0' COMMENT '本次调用及校验是否成功',
+  `error_type` varchar(64) DEFAULT NULL COMMENT '错误类型',
+  `error_message` varchar(1000) DEFAULT NULL COMMENT '错误信息',
+  `create_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  KEY `idx_llm_trace` (`trace_id`),
+  KEY `idx_llm_task` (`task_id`),
+  KEY `idx_llm_resume` (`resume_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='LLM调用可观测日志表';
 
 -- Dump completed on 2026-06-23 18:02:49
