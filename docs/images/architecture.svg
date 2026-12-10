@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+  <title id="title">HRRMS Architecture Overview</title>
+  <desc id="desc">Placeholder diagram showing the gateway, business services, Nacos and MySQL.</desc>
+  <rect width="960" height="520" fill="#f8fafc"/>
+  <text x="480" y="48" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" font-weight="700" fill="#0f172a">HRRMS Architecture Overview</text>
+  <text x="480" y="76" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="14" fill="#64748b">Gateway, business services, Nacos and MySQL</text>
+
+  <rect x="40" y="120" width="180" height="56" rx="10" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+  <text x="130" y="153" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#1e3a8a">Frontend (Vue 3)</text>
+
+  <rect x="340" y="120" width="280" height="56" rx="10" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+  <text x="480" y="153" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#14532d">Gateway :8081 · JWT / tokenVersion</text>
+
+  <rect x="40" y="250" width="200" height="56" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="140" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#78350f">User / Job / Resume</text>
+
+  <rect x="270" y="250" width="220" height="56" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="380" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#78350f">Interview / Hire</text>
+
+  <rect x="520" y="250" width="220" height="56" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+  <text x="630" y="283" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="15" fill="#78350f">Application / Statistics</text>
+
+  <rect x="280" y="390" width="180" height="56" rx="10" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+  <text x="370" y="423" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#4c1d95">Nacos :8848</text>
+
+  <rect x="520" y="390" width="180" height="56" rx="10" fill="#fee2e2" stroke="#dc2626" stroke-width="2"/>
+  <text x="610" y="423" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#7f1d1d">MySQL 8</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <line x1="220" y1="148" x2="335" y2="148" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="480" y1="176" x2="480" y2="215" stroke="#64748b" stroke-width="2"/>
+  <line x1="480" y1="215" x2="140" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="480" y1="215" x2="380" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="480" y1="215" x2="630" y2="245" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="380" y1="306" x2="370" y2="385" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+  <line x1="610" y1="306" x2="610" y2="385" stroke="#64748b" stroke-width="2" marker-end="url(#arrow)"/>
+</svg>
