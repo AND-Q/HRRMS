@@ -3,6 +3,7 @@ package com.hrrms.resume.dto;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 简历信息VO
@@ -92,6 +93,31 @@ public class ResumeVO {
      * 解析状态描述
      */
     private String parseStatusDesc;
+
+    /**
+     * 文件 SHA-256（解析缓存键）
+     */
+    private String fileSha256;
+
+    /**
+     * 最高学历（结构化解析结果）
+     */
+    private String highestDegree;
+
+    /**
+     * 工作年限（结构化解析结果）
+     */
+    private Double yearsOfExperience;
+
+    /**
+     * 归一化技能列表
+     */
+    private List<String> normalizedSkills;
+
+    /**
+     * 结构化简历数据
+     */
+    private ResumeData structuredData;
 
     /**
      * 创建时间

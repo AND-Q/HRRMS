@@ -64,6 +64,30 @@ public class Resume {
     private String skills;
 
     /**
+     * 强类型结构化解析结果 JSON
+     */
+    @TableField("structured_json")
+    private String structuredJson;
+
+    /**
+     * 最高学历：PHD / MASTER / BACHELOR / ASSOCIATE / HIGH_SCHOOL / OTHER
+     */
+    @TableField("highest_degree")
+    private String highestDegree;
+
+    /**
+     * 估算工作年限
+     */
+    @TableField("years_of_experience")
+    private Double yearsOfExperience;
+
+    /**
+     * 归一化技能标签 JSON 数组
+     */
+    @TableField("normalized_skills")
+    private String normalizedSkills;
+
+    /**
      * 简历文件路径
      */
     @TableField("file_path")
@@ -86,6 +110,12 @@ public class Resume {
      */
     @TableField("file_type")
     private String fileType;
+
+    /**
+     * 文件 SHA-256 哈希，用于去重与解析复用
+     */
+    @TableField("file_sha256")
+    private String fileSha256;
 
     /**
      * 是否已解析
