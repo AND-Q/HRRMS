@@ -1,5 +1,4 @@
 import request from '../utils/request'
-import axios from 'axios'
 
 /**
  * 简历管理API
@@ -34,21 +33,22 @@ export const uploadResumeFile = (formData) => {
     })
 }
 
-// 解析简历文件
-export const parseResumeFile = (id) => {
+// 提交异步解析任务
+export const parseResumeFile = (id, force = false) => {
     return request.post(`/resumes/${id}/parse`, {}, {
-        timeout: 60000
+        params: { force },
+        timeout: 10000
     })
 }
 
-// 下载简历文件
+// 查询最新解析任务状态
+export const getResumeParseStatus = (id) => {
+    return request.get(`/resumes/${id}/parse-status`)
+}
+
+// 下载简历文件（由 request 统一携带 JWT）
 export const downloadResumeFile = (id) => {
-    const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8081/api'
-    const token = localStorage.getItem('authToken')
-    return axios.get(`${baseURL}/resumes/${id}/download`, {
-        responseType: 'blob',
-        headers: {
-            Authorization: token ? `Bearer ${token}` : ''
-        }
+    return request.get(`/resumes/${id}/download`, {
+        responseType: 'blob'
     })
 }

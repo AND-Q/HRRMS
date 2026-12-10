@@ -137,12 +137,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, onUnmounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Loading } from '@element-plus/icons-vue'
 import {
   getResumeList,
   parseResumeFile,
+  getResumeParseStatus,
   updateResume,
   deleteResume,
   downloadResumeFile
@@ -157,6 +158,7 @@ const detailDialogTitle = ref('查看简历')
 const isEditing = ref(false)
 const resumeFormRef = ref()
 const parsingIds = ref([]) // 正在解析的简历ID列表
+const parseTimers = new Map()
 
 const searchForm = reactive({
   candidateName: '',
@@ -345,34 +347,86 @@ const handleDownload = async (row) => {
   }
 }
 
-const handleParse = async (row) => {
-  try {
-    // 添加到解析中列表
-    parsingIds.value.push(row.id)
+const stopPolling = (resumeId) => {
+  const timer = parseTimers.get(resumeId)
+  if (timer) {
+    clearInterval(timer)
+    parseTimers.delete(resumeId)
+  }
+}
 
-    // 显示开始解析的提示
-    ElMessage.info('开始AI解析，请耐心等待...')
+const finishParsing = (resumeId) => {
+  stopPolling(resumeId)
+  parsingIds.value = parsingIds.value.filter(id => id !== resumeId)
+}
 
-    // 调用解析API（已设置60秒超时）
-    await parseResumeFile(row.id)
-
-    // 显示成功消息
-    ElMessage.success('AI解析完成！')
-
-    // 刷新列表获取最新状态
-    loadResumeList()
-  } catch (error) {
-    console.error('解析失败:', error)
-
-    // 根据错误类型显示不同的提示
-    if (error.code === 'ECONNABORTED') {
-      ElMessage.error('AI解析超时，请稍后重试或刷新页面查看结果')
-    } else {
-      ElMessage.error('AI解析失败，请重试')
+const startPolling = (resumeId) => {
+  let count = 0
+  const timer = setInterval(async () => {
+    count += 1
+    try {
+      const response = await getResumeParseStatus(resumeId)
+      const task = response.data || {}
+      if (task.status === 'SUCCEEDED') {
+        finishParsing(resumeId)
+        ElMessage.success('AI解析完成！')
+        loadResumeList()
+        return
+      }
+      if (task.status === 'FAILED' || task.status === 'DEAD') {
+        finishParsing(resumeId)
+        ElMessage.error(task.errorMessage || 'AI解析失败，请查看任务状态')
+        loadResumeList()
+        return
+      }
+      if (count >= 40) {
+        finishParsing(resumeId)
+        ElMessage.warning('解析时间较长，请稍后刷新列表查看结果')
+        loadResumeList()
+      }
+    } catch (error) {
+      // 404 等瞬时错误继续轮询；网络持续失败时由次数上限兜底
+      if (count >= 40) {
+        finishParsing(resumeId)
+        ElMessage.error('查询解析状态失败，请稍后刷新列表')
+      }
     }
+  }, 1500)
+  parseTimers.set(resumeId, timer)
+}
+
+const handleParse = async (row) => {
+  let polling = false
+  try {
+    if (parsingIds.value.includes(row.id)) {
+      return
+    }
+    parsingIds.value.push(row.id)
+    ElMessage.info('解析任务已提交，正在处理...')
+
+    const response = await parseResumeFile(row.id)
+    const task = response.data || {}
+
+    if (task.status === 'SUCCEEDED') {
+      ElMessage.success(task.cacheHit ? '命中解析缓存，已复用结果' : 'AI解析完成！')
+      loadResumeList()
+      return
+    }
+    if (task.status === 'FAILED' || task.status === 'DEAD') {
+      ElMessage.error(task.errorMessage || 'AI解析失败，请查看任务状态')
+      loadResumeList()
+      return
+    }
+
+    polling = true
+    startPolling(row.id)
+  } catch (error) {
+    console.error('解析提交失败:', error)
+    ElMessage.error(error.message || 'AI解析提交失败，请重试')
   } finally {
-    // 从解析中列表移除
-    parsingIds.value = parsingIds.value.filter(id => id !== row.id)
+    if (!polling) {
+      finishParsing(row.id)
+    }
   }
 }
 
@@ -391,6 +445,11 @@ const handleCurrentChange = (current) => {
 
 onMounted(() => {
   loadResumeList()
+})
+
+onUnmounted(() => {
+  parseTimers.forEach(timer => clearInterval(timer))
+  parseTimers.clear()
 })
 </script>
 
