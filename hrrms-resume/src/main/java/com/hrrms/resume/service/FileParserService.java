@@ -1,5 +1,7 @@
 package com.hrrms.resume.service;
 
+import com.hrrms.resume.parse.ParseErrorCode;
+import com.hrrms.resume.parse.ResumeParseException;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
@@ -23,6 +25,8 @@ import java.io.IOException;
 @Slf4j
 @Service
 public class FileParserService {
+
+    public static final int MIN_VALID_TEXT_LENGTH = 30;
 
     /**
      * 从上传的文件中提取文本内容
@@ -106,6 +110,32 @@ public class FileParserService {
             return extractTextFromDOC(file);
         } else {
             throw new IllegalArgumentException("Unsupported file format. Only PDF, DOC, DOCX are supported.");
+        }
+    }
+
+    /**
+     * 异步解析 Worker 专用：校验文件存在、文本可读且不是扫描件/空文档。
+     */
+    public String extractTextForParse(File file) {
+        if (file == null || !file.exists() || !file.isFile()) {
+            throw new ResumeParseException(ParseErrorCode.FILE_NOT_FOUND,
+                    "简历文件不存在: " + (file == null ? "null" : file.getAbsolutePath()), false);
+        }
+        try {
+            String text = extractTextFromFile(file);
+            if (text == null || text.trim().length() < MIN_VALID_TEXT_LENGTH) {
+                throw new ResumeParseException(ParseErrorCode.SCANNED_PDF_UNSUPPORTED,
+                        "疑似扫描件或空文档，暂不支持 OCR（有效文本少于 " + MIN_VALID_TEXT_LENGTH + " 字符）", false);
+            }
+            return text;
+        } catch (ResumeParseException e) {
+            throw e;
+        } catch (IOException e) {
+            throw new ResumeParseException(ParseErrorCode.FILE_READ_ERROR,
+                    "读取简历文件失败: " + e.getMessage(), false, e);
+        } catch (IllegalArgumentException e) {
+            throw new ResumeParseException(ParseErrorCode.FILE_READ_ERROR,
+                    "不支持的文件格式: " + e.getMessage(), false, e);
         }
     }
 

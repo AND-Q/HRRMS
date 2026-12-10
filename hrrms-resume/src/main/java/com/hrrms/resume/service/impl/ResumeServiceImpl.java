@@ -19,9 +19,6 @@ import com.hrrms.resume.dto.ApplicationResumeBindRequest;
 import com.hrrms.resume.dto.JobVO;
 import com.hrrms.resume.dto.ResumeData;
 import com.hrrms.resume.dto.ResumePageRequest;
-import com.hrrms.resume.dto.ResumeParseResult;
-import com.hrrms.resume.service.DeepSeekParserService;
-import com.hrrms.resume.service.FileParserService;
 import com.hrrms.resume.dto.ResumeUpdateRequest;
 import com.hrrms.resume.dto.ResumeVO;
 import com.hrrms.resume.entity.Resume;
@@ -36,7 +33,6 @@ import com.hrrms.common.result.Result;
 import com.hrrms.resume.service.ResumeService;
 import com.hrrms.resume.storage.ResumeFileStorageService;
 import com.hrrms.resume.storage.StoredFile;
-import com.hrrms.resume.storage.StoredFileResource;
 import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +40,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -61,8 +60,6 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
     private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
 
     private final FileUploadConfig fileUploadConfig;
-    private final DeepSeekParserService deepSeekParserService;
-    private final FileParserService fileParserService;
     private final ResumeFileStorageService resumeFileStorageService;
     //feign调用
     private final UserServiceClient userServiceClient;
@@ -205,10 +202,12 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
 
         try {
             String originalFilename = file.getOriginalFilename();
+            String fileSha256 = sha256(file);
             StoredFile storedFile = resumeFileStorageService.store(file);
 
             // 创建简历记录
             Resume resume = new Resume();
+            resume.setFileSha256(fileSha256);
             resume.setFilePath(storedFile.location());
             resume.setOriginalFilename(originalFilename);
             resume.setFileSize(file.getSize());
@@ -245,12 +244,14 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
         Resume resume = null;
         try {
             String originalFilename = file.getOriginalFilename();
+            String fileSha256 = sha256(file);
             storedFile = resumeFileStorageService.store(file);
 
             // 创建简历记录
             resume = new Resume();
             resume.setCandidateId(candidateId);  // 设置应聘者ID
             resume.setJobId(jobId);  // 设置申请的岗位ID
+            resume.setFileSha256(fileSha256);
             resume.setFilePath(storedFile.location());
             resume.setOriginalFilename(originalFilename);
             resume.setFileSize(file.getSize());
@@ -430,76 +431,6 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
     }
 
     @Override
-    public ResumeParseResult parseResumeFile(Long id) {
-        Resume resume = baseMapper.selectById(id);
-        if (resume == null) {
-            throw new BusinessException(ResultCode.RESUME_NOT_FOUND);
-        }
-
-        if (StrUtil.isBlank(resume.getFilePath())) {
-            throw new BusinessException(ResultCode.NOT_FOUND);
-        }
-
-        try {
-            // 更新解析状态为解析中
-            Resume updateResume = new Resume();
-            updateResume.setId(id);
-            updateResume.setParseStatus(1); // 解析中
-            baseMapper.updateById(updateResume);
-
-            String text;
-            try (StoredFileResource storedFileResource = resumeFileStorageService.openAsFile(
-                    resume.getFilePath(),
-                    resume.getOriginalFilename()
-            )) {
-                text = fileParserService.extractTextFromFile(storedFileResource.getFile());
-            }
-
-            if (StrUtil.isBlank(text)) {
-                throw new RuntimeException("无法从文件中提取文本内容");
-            }
-
-            // 使用AI解析服务
-            ResumeData resumeData = deepSeekParserService.parseResumeText(text);
-
-            // 更新简历信息
-            Resume updateResumeData = new Resume();
-            updateResumeData.setId(id);
-            updateResumeData.setCandidateName(resumeData.getApplicantName());
-            updateResumeData.setPhone(resumeData.getPhoneNumber());
-            updateResumeData.setEducationBackground(resumeData.getEducationBackground());
-            updateResumeData.setWorkExperience(resumeData.getWorkExperience());
-            updateResumeData.setSkills(resumeData.getSkills());
-            updateResumeData.setIsParsed(true);
-            updateResumeData.setParseStatus(2); // 解析成功
-            baseMapper.updateById(updateResumeData);
-
-            // 构建解析结果
-            ResumeParseResult parseResult = new ResumeParseResult();
-            parseResult.setSuccess(true);
-            parseResult.setErrorMessage(null); // 成功时错误信息为空
-            parseResult.setCandidateName(resumeData.getApplicantName());
-            parseResult.setPhone(resumeData.getPhoneNumber());
-            parseResult.setEducationBackground(resumeData.getEducationBackground());
-            parseResult.setWorkExperience(resumeData.getWorkExperience());
-            parseResult.setSkills(resumeData.getSkills());
-
-            log.info("解析简历文件成功: {}", id);
-            return parseResult;
-
-        } catch (Exception e) {
-            // 更新解析状态为失败
-            Resume updateResume = new Resume();
-            updateResume.setId(id);
-            updateResume.setParseStatus(3); // 解析失败
-            baseMapper.updateById(updateResume);
-
-            log.error("解析简历文件失败: {}", id, e);
-            throw new BusinessException(ResultCode.FILE_PARSE_ERROR);
-        }
-    }
-
-    @Override
     public byte[] downloadResumeFile(Long id) {
         Resume resume = baseMapper.selectById(id);
         if (resume == null) {
@@ -520,7 +451,7 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
 
     @Override
     public ResumeVO convertToVO(Resume resume) {
-        ResumeVO resumeVO = BeanUtil.copyProperties(resume, ResumeVO.class);
+        ResumeVO resumeVO = BeanUtil.copyProperties(resume, ResumeVO.class, "normalizedSkills");
 
         // 设置文件大小描述
         if (resume.getFileSize() != null) {
@@ -530,6 +461,27 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
         // 设置解析状态描述
         if (resume.getParseStatus() != null) {
             resumeVO.setParseStatusDesc(getParseStatusDesc(resume.getParseStatus()));
+        }
+
+        resumeVO.setFileSha256(resume.getFileSha256());
+        resumeVO.setHighestDegree(resume.getHighestDegree());
+        resumeVO.setYearsOfExperience(resume.getYearsOfExperience());
+        if (StrUtil.isNotBlank(resume.getNormalizedSkills())) {
+            try {
+                resumeVO.setNormalizedSkills(OBJECT_MAPPER.readValue(
+                        resume.getNormalizedSkills(),
+                        new com.fasterxml.jackson.core.type.TypeReference<List<String>>() { }));
+            } catch (Exception e) {
+                log.warn("解析 normalized_skills 失败: {}", e.getMessage());
+            }
+        }
+        if (StrUtil.isNotBlank(resume.getStructuredJson())) {
+            try {
+                resumeVO.setStructuredData(OBJECT_MAPPER.readValue(
+                        resume.getStructuredJson(), ResumeData.class));
+            } catch (Exception e) {
+                log.warn("解析 structured_json 失败: {}", e.getMessage());
+            }
         }
 
         return resumeVO;
@@ -550,6 +502,19 @@ public class ResumeServiceImpl extends ServiceImpl<ResumeMapper, Resume> impleme
         return resumes.stream()
                 .map(this::convertToVO)
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 计算上传文件的 SHA-256，用于解析缓存复用。
+     */
+    private String sha256(MultipartFile file) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            return HexFormat.of().formatHex(digest.digest(file.getBytes()));
+        } catch (NoSuchAlgorithmException | IOException e) {
+            log.error("计算文件 SHA-256 失败", e);
+            throw new BusinessException(ResultCode.FILE_UPLOAD_ERROR);
+        }
     }
 
     /**

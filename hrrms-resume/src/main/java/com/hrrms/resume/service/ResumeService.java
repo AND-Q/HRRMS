@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.extension.service.IService;
 import com.hrrms.common.dto.PageResponse;
 
 import com.hrrms.resume.dto.ResumePageRequest;
-import com.hrrms.resume.dto.ResumeParseResult;
 import com.hrrms.resume.dto.ResumeUpdateRequest;
 import com.hrrms.resume.dto.ResumeVO;
 import com.hrrms.resume.entity.Resume;
@@ -77,14 +76,6 @@ public interface ResumeService extends IService<Resume> {
      * @return 是否已有简历
      */
     boolean hasResumeByCandidate(Long candidateId);
-
-    /**
-     * 解析简历文件（仅HR可操作）
-     *
-     * @param id 简历ID
-     * @return 解析结果
-     */
-    ResumeParseResult parseResumeFile(Long id);
 
     /**
      * 下载简历文件

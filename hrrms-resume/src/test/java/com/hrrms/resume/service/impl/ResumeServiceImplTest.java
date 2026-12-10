@@ -16,8 +16,6 @@ import com.hrrms.resume.feign.ApplicationServiceClient;
 import com.hrrms.resume.feign.JobServiceClient;
 import com.hrrms.resume.feign.UserServiceClient;
 import com.hrrms.resume.mapper.ResumeMapper;
-import com.hrrms.resume.service.DeepSeekParserService;
-import com.hrrms.resume.service.FileParserService;
 import com.hrrms.resume.storage.ResumeFileStorageService;
 import com.hrrms.resume.storage.StoredFile;
 import org.junit.jupiter.api.BeforeEach;
@@ -43,10 +41,6 @@ import static org.mockito.Mockito.when;
 class ResumeServiceImplTest {
 
     @Mock
-    private DeepSeekParserService deepSeekParserService;
-    @Mock
-    private FileParserService fileParserService;
-    @Mock
     private ResumeFileStorageService resumeFileStorageService;
     @Mock
     private UserServiceClient userServiceClient;
@@ -68,8 +62,6 @@ class ResumeServiceImplTest {
 
         resumeService = new ResumeServiceImpl(
                 fileUploadConfig,
-                deepSeekParserService,
-                fileParserService,
                 resumeFileStorageService,
                 userServiceClient,
                 jobServiceClient,
@@ -199,6 +191,7 @@ class ResumeServiceImplTest {
         assertEquals(1L, resumeCaptor.getValue().getCandidateId());
         assertEquals(10L, resumeCaptor.getValue().getJobId());
         assertEquals("local/resume.pdf", resumeCaptor.getValue().getFilePath());
+        assertEquals(64, resumeCaptor.getValue().getFileSha256().length());
 
         ArgumentCaptor<ApplicationResumeBindRequest> bindCaptor =
                 ArgumentCaptor.forClass(ApplicationResumeBindRequest.class);

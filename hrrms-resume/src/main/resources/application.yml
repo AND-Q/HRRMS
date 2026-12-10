@@ -2,6 +2,15 @@ server:
   port: 9003
   address: ${HRRMS_SERVICE_HOST:127.0.0.1}
 
+hrrms:
+  parse:
+    prompt-version: resume-parse-v2
+    max-input-chars: 16000
+    max-repair-attempts: 2
+    lease-seconds: 120
+    scheduler-enabled: true
+    poll-interval-ms: 30000
+    model: ${MY_MODEL:deepseek-chat}
 
 spring:
   application:

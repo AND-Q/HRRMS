@@ -7,9 +7,11 @@ import com.hrrms.common.result.ResultCode;
 import com.hrrms.common.utils.CommonUtil;
 
 import com.hrrms.resume.dto.ResumePageRequest;
-import com.hrrms.resume.dto.ResumeParseResult;
+import com.hrrms.resume.dto.ParseTaskStatusVO;
+import com.hrrms.resume.dto.ParseTaskSubmitResponse;
 import com.hrrms.resume.dto.ResumeUpdateRequest;
 import com.hrrms.resume.dto.ResumeVO;
+import com.hrrms.resume.parse.ResumeParseTaskService;
 import com.hrrms.resume.service.ResumeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +38,7 @@ import java.util.List;
 public class ResumeController {
 
     private final ResumeService resumeService;
+    private final ResumeParseTaskService parseTaskService;
 
     /**
      * 分页查询简历列表
@@ -153,22 +156,44 @@ public class ResumeController {
     }
 
     /**
-     * 解析已上传的简历文件
+     * 提交异步解析任务（仅 HR）。
      *
-     * @param id 简历ID
-     * @param userType 当前用户类型
-     * @return 解析结果
+     * <p>返回 HTTP 202，响应体仍是 Result.success，兼容前端 code === 200 约定。</p>
      */
     @PostMapping("/{id}/parse")
-    public Result<ResumeParseResult> parseResumeFile(
+    public ResponseEntity<Result<ParseTaskSubmitResponse>> parseResumeFile(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "force", defaultValue = "false") boolean force,
+            @RequestHeader(value = "X-User-Type", required = false) Integer userType) {
+
+        CommonUtil.checkHRPermission(userType);
+        ParseTaskSubmitResponse response = parseTaskService.submitParse(id, force);
+        return ResponseEntity.status(HttpStatus.ACCEPTED)
+                .body(Result.success("解析任务已提交", response));
+    }
+
+    /**
+     * 查询某份简历最新解析任务状态（仅 HR）。
+     */
+    @GetMapping("/{id}/parse-status")
+    public Result<ParseTaskStatusVO> getParseStatus(
             @PathVariable("id") Long id,
             @RequestHeader(value = "X-User-Type", required = false) Integer userType) {
 
         CommonUtil.checkHRPermission(userType);
+        return Result.success(parseTaskService.getLatestStatus(id));
+    }
 
-//        log.info("解析简历文件: {}", id);
-        ResumeParseResult parseResult = resumeService.parseResumeFile(id);
-        return Result.success("解析完成", parseResult);
+    /**
+     * 按任务 ID 查询解析任务状态（仅 HR）。
+     */
+    @GetMapping("/parse-tasks/{taskId}")
+    public Result<ParseTaskStatusVO> getParseTask(
+            @PathVariable("taskId") Long taskId,
+            @RequestHeader(value = "X-User-Type", required = false) Integer userType) {
+
+        CommonUtil.checkHRPermission(userType);
+        return Result.success(parseTaskService.getTaskStatus(taskId));
     }
 
     /**
